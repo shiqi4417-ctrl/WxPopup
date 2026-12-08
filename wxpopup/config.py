@@ -22,6 +22,7 @@ DEFAULTS: Dict[str, Any] = {
     "only_when_unfocused": True,    # 微信在前台时不打扰
     "skip_official": True,          # 跳过公众号/服务号
     "follow_wechat_mute": True,     # 微信里设了「消息免打扰」的会话不弹
+    "notify_on_mention": True,      # 免打扰群里 @我 / @所有人 照样弹
     "star_rules": [],               # 「免打扰群里，这些人照样弹」：每条形如 "群关键词>成员A,成员B"
     "sound": False,
     "autostart": False,

@@ -25,10 +25,12 @@ THEMES = {
     "dark": {
         "card": "#2A2C31", "title": "#F2F3F5", "body": "#C4C7CE", "meta": "#8A8F99",
         "border": "#3B3E46", "hover": "#33363D", "accent": "#07C160", "avatar_fg": "#FFFFFF",
+        "mention": "#FF7A45",
     },
     "light": {
         "card": "#FFFFFF", "title": "#17181B", "body": "#4C5058", "meta": "#9AA0AA",
         "border": "#E4E6EB", "hover": "#F5F6F8", "accent": "#07C160", "avatar_fg": "#FFFFFF",
+        "mention": "#FF6A3D",
     },
 }
 
@@ -118,7 +120,8 @@ class Banner:
                                    highlightbackground=t["border"])
         self.body_frame.place(x=0, y=0, width=self.width, height=self.height)
 
-        accent = tk.Frame(self.body_frame, bg=t["accent"])
+        accent = tk.Frame(self.body_frame,
+                          bg=t["mention"] if self.ev.get("mention") else t["accent"])
         accent.place(x=0, y=int(6 * s), width=int(3 * s), height=self.height - int(12 * s))
 
         # 头像（用首字上色代替真实头像，零依赖）

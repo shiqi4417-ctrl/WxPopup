@@ -319,6 +319,7 @@ class WeChatSource:
         self._store = keymod.KeyStore(os.path.join(work_root, "keys.json"), self.log)
         self._name_cache: Dict[str, str] = {}
         self._notify: Dict[str, int] = {}
+        self._self_nick: Dict[str, str] = {}
         self._self_wxid: str = ""
 
     # -- 定位 -------------------------------------------------------------
@@ -536,6 +537,47 @@ class WeChatSource:
             })
         out.sort(key=lambda x: -x["last_time"])
         return out
+
+    # -- 群里的「@我 / @所有人」 ----------------------------------------
+    def my_group_nick(self, username: str) -> str:
+        """我在这个群里的昵称（微信 @ 人时用的就是它）。"""
+        if username in self._self_nick:
+            return self._self_nick[username]
+        nick = ""
+        me = self.self_wxid()
+        if me:
+            for name, wxid in self.group_members(username):
+                if wxid == me:
+                    nick = name if name != wxid else ""
+                    break
+        self._self_nick[username] = nick
+        return nick
+
+    def mention_kind(self, username: str, raw) -> str:
+        """这条消息是不是 @ 了我或者 @所有人。返回 '' / '所有人' / '我'。
+
+        微信会把 @ 的原文写进会话摘要（例如 "@所有人 快上车"、"@拾柒 看下"），
+        所以不用解密 message_*.db 就能判断 —— 那玩意儿单个有几百 MB。
+        """
+        if isinstance(raw, bytes):
+            text = raw.decode("utf-8", "ignore")
+        elif raw is None:
+            text = ""
+        else:
+            text = str(raw)
+        if "@" not in text:
+            return ""
+        if "@所有人" in text:
+            return "所有人"
+        me = self.self_wxid()
+        candidates = [self.my_group_nick(username)]
+        for nick in (self._name_cache.get(me) or "",):
+            if nick:
+                candidates.append(nick)
+        for name in candidates:
+            if name and len(name) >= 1 and ("@" + name) in text:
+                return "我"
+        return ""
 
     def group_members(self, username: str) -> List[Tuple[str, str]]:
         """[(显示名, wxid)]：名字优先群昵称，其次联系人备注/昵称。"""

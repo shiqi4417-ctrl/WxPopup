@@ -145,18 +145,21 @@ class Watcher(threading.Thread):
         group = wxsource.is_group(username)
         name = self._display(username)
         sender_name = (r.get("last_sender_name") or "").strip()
+        body = wxsource.friendly_summary(r.get("summary"))
+        mention = self.source.mention_kind(username, r.get("summary")) if group else ""
         if group:
             sender = sender_name or "群成员"
             title = name
-            sub = sender
+            sub = ("%s · @%s" % (sender, mention)) if mention else sender
         else:
             title = name
             sub = ""
-        # 微信里设了「消息免打扰」的群：默认不弹，但「特别关注」的成员例外
+        # 微信里设了「消息免打扰」的群：默认不弹，但「特别关注」成员和 @我/@所有人 例外
         if self.cfg.get("follow_wechat_mute", True) and self.source.is_muted_by_wechat(username):
-            if not self._is_starred(name, sender_name, r.get("last_sender") or ""):
+            starred = self._is_starred(name, sender_name, r.get("last_sender") or "")
+            mentioned = bool(mention) and bool(self.cfg.get("notify_on_mention", True))
+            if not (starred or mentioned):
                 return None
-        body = wxsource.friendly_summary(r.get("summary"))
         if not self.cfg.get("show_content", True):
             body = "你收到了一条新消息"
         return {
@@ -166,6 +169,7 @@ class Watcher(threading.Thread):
             "subtitle": sub,
             "body": body,
             "is_group": group,
+            "mention": mention,
             "time": int(r.get("last_time") or time.time()),
             "unread": int(r.get("unread") or 0),
             "count": 1,
